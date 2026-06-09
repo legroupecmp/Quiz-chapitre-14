@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz — Stratégie Avancée de Short Selling</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #F5F0E8;
+      color: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 3rem 1.25rem 5rem;
+    }
+    .container { width: 100%; max-width: 600px; }
+    .header { margin-bottom: 2rem; }
+    .badge {
+      display: inline-block;
+      font-size: 11px; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: rgba(26,26,46,0.5);
+      background: rgba(26,26,46,0.06);
+      border: 1px solid rgba(26,26,46,0.12);
+      padding: 4px 12px; border-radius: 99px; margin-bottom: 14px;
+    }
+    .page-title {
+      font-family: 'EB Garamond', serif;
+      font-size: 38px; font-weight: 400;
+      color: #1a1a2e; line-height: 1.2; margin-bottom: 6px;
+    }
+    .page-subtitle { font-size: 14px; color: rgba(26,26,46,0.45); }
+    .divider { height: 1px; background: #ddd6ca; margin: 1.75rem 0; }
+    .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .q-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(26,26,46,0.4); }
+    .score-live { font-size: 13px; font-weight: 500; color: rgba(26,26,46,0.45); }
+    .progress-bar-bg { height: 3px; background: #ddd6ca; border-radius: 99px; margin-bottom: 1.75rem; }
+    .progress-bar-fill { height: 3px; background: #1a1a2e; border-radius: 99px; transition: width 0.5s ease; }
+    .question-card { background: #ffffff; border: 1px solid #ddd6ca; border-radius: 4px; padding: 1.75rem; margin-bottom: 1rem; }
+    .question-num { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(26,26,46,0.3); margin-bottom: 10px; }
+    .question-text { font-family: 'EB Garamond', serif; font-size: 22px; font-weight: 400; color: #1a1a2e; line-height: 1.5; }
+    .options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+    .option-btn {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 16px; border: 1px solid #ddd6ca; border-radius: 4px;
+      background: #ffffff; cursor: pointer; text-align: left;
+      font-size: 14px; font-family: 'Inter', sans-serif; color: #1a1a2e;
+      transition: all 0.15s; width: 100%;
+    }
+    .option-btn:hover:not(:disabled) { background: #f0ebe1; border-color: #b8b0a0; }
+    .option-letter {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid #ddd6ca; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 600; color: rgba(26,26,46,0.35); flex-shrink: 0; transition: all 0.15s;
+    }
+    .option-btn.correct { border-color: #0F6E56; background: #E1F5EE; }
+    .option-btn.correct .option-letter { background: #0F6E56; color: white; border-color: #0F6E56; }
+    .option-btn.wrong { border-color: #993C1D; background: #FAECE7; }
+    .option-btn.wrong .option-letter { background: #993C1D; color: white; border-color: #993C1D; }
+    .option-btn.reveal { border-color: #0F6E56; background: #E1F5EE; opacity: 0.7; }
+    .option-btn.reveal .option-letter { background: #0F6E56; color: white; border-color: #0F6E56; }
+    .option-btn:disabled { cursor: default; }
+    .feedback { display: none; padding: 13px 16px; border-radius: 4px; font-size: 14px; font-style: italic; line-height: 1.6; margin-bottom: 1rem; }
+    .feedback.show { display: flex; gap: 10px; align-items: flex-start; }
+    .feedback.correct { background: #E1F5EE; color: #085041; border-left: 3px solid #0F6E56; }
+    .feedback.wrong { background: #FAECE7; color: #4A1B0C; border-left: 3px solid #993C1D; }
+    .nav-area { display: flex; justify-content: flex-end; }
+    .btn-next {
+      padding: 10px 28px; border-radius: 4px; background: #1a1a2e; color: white; border: none;
+      font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif; letter-spacing: 0.04em;
+      cursor: pointer; display: none; transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-next:hover { opacity: 0.82; }
+    .btn-next:active { transform: scale(0.98); }
+    .results-wrap { display: none; }
+    .score-row {
+      display: flex; align-items: center; gap: 1.75rem;
+      background: #ffffff; border: 1px solid #ddd6ca; border-radius: 4px;
+      padding: 1.75rem; margin-bottom: 1.75rem;
+    }
+    .score-circle {
+      width: 88px; height: 88px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'EB Garamond', serif; font-size: 26px; font-weight: 400; flex-shrink: 0;
+    }
+    .score-text h2 { font-family: 'EB Garamond', serif; font-size: 24px; font-weight: 400; color: #1a1a2e; margin-bottom: 4px; }
+    .score-text p { font-size: 14px; color: rgba(26,26,46,0.5); line-height: 1.5; }
+    .review-label { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(26,26,46,0.3); margin-bottom: 1rem; }
+    .review-item { background: #ffffff; border: 1px solid #ddd6ca; border-radius: 4px; padding: 1rem 1.25rem; margin-bottom: 8px; }
+    .review-q { font-size: 14px; font-weight: 500; color: #1a1a2e; margin-bottom: 6px; display: flex; gap: 10px; align-items: flex-start; }
+    .review-answer { font-size: 13px; color: rgba(26,26,46,0.5); font-style: italic; display: flex; gap: 6px; }
+    .review-answer strong { color: rgba(26,26,46,0.7); font-style: normal; }
+    .tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 99px; flex-shrink: 0; }
+    .tag-correct { background: #E1F5EE; color: #085041; border: 1px solid #9FE1CB; }
+    .tag-wrong { background: #FAECE7; color: #4A1B0C; border: 1px solid #F5C4B3; }
+    .btn-retry {
+      margin-top: 1.5rem; width: 100%; padding: 11px; border-radius: 4px;
+      border: 1px solid #c8c0b0; background: #fff; color: rgba(26,26,46,0.55);
+      font-size: 13px; font-weight: 600; font-family: 'Inter', sans-serif;
+      letter-spacing: 0.04em; cursor: pointer; transition: all 0.15s;
+    }
+    .btn-retry:hover { background: #f0ebe1; color: #1a1a2e; }
+    @media (max-width: 480px) {
+      .page-title { font-size: 30px; }
+      .question-text { font-size: 19px; }
+      .score-row { flex-direction: column; text-align: center; gap: 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <div class="badge">Cours 14</div>
+      <h1 class="page-title">Stratégie Avancée de Short Selling</h1>
+      <p class="page-subtitle">5 questions pour valider vos connaissances</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div id="quizWrap">
+      <div class="progress-meta">
+        <span class="q-label" id="qCounter">Question 1 sur 5</span>
+        <span class="score-live" id="scoreLive">0 / 5</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progressBar" style="width:20%"></div>
+      </div>
+      <div class="question-card">
+        <div class="question-num" id="questionNum">Question 1</div>
+        <div class="question-text" id="questionText"></div>
+      </div>
+      <div class="options" id="optionsWrap"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="nav-area">
+        <button class="btn-next" id="btnNext">Suivant →</button>
+      </div>
+    </div>
+
+    <div class="results-wrap" id="resultsWrap">
+      <div class="score-row">
+        <div class="score-circle" id="scoreCircle"></div>
+        <div class="score-text">
+          <h2 id="scoreMsg"></h2>
+          <p id="scoreDetail"></p>
+        </div>
+      </div>
+      <div class="review-label">Révision des réponses</div>
+      <div id="reviewList"></div>
+      <button class="btn-retry" onclick="restartQuiz()">↺ Recommencer le quiz</button>
+    </div>
+
+  </div>
+
+  <script>
+    // Bonnes réponses : C, D, A, B, D  (positions 2, 3, 0, 1, 3)
+    const questions = [
+      {
+        q: "Quels sont les 5 filtres du scanner et pourquoi la règle « zéro exception » est-elle non négociable ?",
+        opts: [
+          "Prix < 1 $, Gap ≥ 30 %, Float > 500 K, Short Float < 10 %, Institutionnels < 20 % — parce que chaque critère peut être assoupli selon le contexte",
+          "Prix 1–10 $, Gap ≥ 30 %, Float > 5 M, Short Float < 15 %, Institutionnels < 5 % — pour cibler les grandes capitalisations mal valorisées",
+          "Prix 1–10 $, Gap ≥ 60 %, Float > 1 M, Short Float < 5 %, Institutionnels < 10 % — chaque critère élimine un risque spécifique et un seul manquant invalide le trade entier",
+          "Prix 5–20 $, Gap ≥ 40 %, Float > 2 M, Short Float < 8 %, Institutionnels < 15 % — ces seuils sont indicatifs et peuvent être ajustés selon la volatilité du marché"
+        ],
+        correct: 2,
+        explanation: "Les 5 filtres exacts : prix 1–10 $ (volatilité maximale), gap ≥ 60 % (euphorie irrationnelle), float > 1 M (liquidité suffisante), short float < 5 % (risque de squeeze limité), institutionnels < 10 % (action pilotée par le retail, plus prévisible dans ses excès). La règle zéro exception est absolue : chaque critère protège contre un risque précis — en ignorer un expose à une perte non quantifiée."
+      },
+      {
+        q: "Pourquoi une entreprise avec moins de 5 mois de trésorerie et un historique de dilutions est-elle la cible fondamentale idéale pour cette stratégie ?",
+        opts: [
+          "Car elle est susceptible d'être rachetée, ce qui ferait monter le cours — le short serait couvrir avant l'annonce",
+          "Car les régulateurs imposent des restrictions de trading sur les entreprises en difficulté financière",
+          "Car un faible cash et des dilutions répétées signalent un risque de faillite immédiat qui fait fuir les institutionnels",
+          "Car la contrainte de trésorerie crée une pression de dilution imminente que le marché ignore dans l'euphorie du gap — les fondamentaux désastreux reprennent toujours le dessus"
+        ],
+        correct: 3,
+        explanation: "La faiblesse fondamentale est le moteur du retournement. Moins de 5 mois de trésorerie = dilution imminente quasi certaine. L'historique de shelf offerings (S-3) documente le comportement prédateur envers les actionnaires. Dans l'euphorie du gap, le marché retail ignore ces réalités — mais les fondamentaux, eux, sont permanents. C'est la gravité qui ramènera le prix vers son niveau pré-gap."
+      },
+      {
+        q: "Dans le Scénario A (Rejet VWAP), quelles conditions doivent être réunies simultanément avant d'entrer en position short ?",
+        opts: [
+          "Prix ouvert sous le VWAP, remontée vers le VWAP visible, VWAP coïncide avec une résistance statique du daily, bougie de rejet formée avec volume supérieur aux bougies précédentes",
+          "Prix ouvert au-dessus du VWAP, cassure du VWAP à la baisse, volume en déclin sur trois bougies consécutives",
+          "Double test du VWAP avec volume décroissant au second test et clôture rouge confirmée sous le niveau",
+          "Gap supérieur à 80 %, prix sous la MA200, et présence d'un doji en ouverture de séance"
+        ],
+        correct: 0,
+        explanation: "Le Scénario A exige une convergence de 5 éléments : prix ouvert sous le VWAP, remontée vers le VWAP clairement visible, VWAP coïncidant avec une résistance statique du daily, bougie de rejet formée (mèche haute, corps rouge), et volume sur le rejet supérieur aux bougies précédentes. Plus le stop au-dessus du VWAP + buffer. Un seul élément manquant = pas d'entrée."
+      },
+      {
+        q: "Comment se déroulent les 3 paliers de sortie partielle et quel est l'état du risque après la 2e sortie ?",
+        opts: [
+          "Sortie totale à -15 %, puis réentrée à -20 % avec position doublée pour maximiser le gain final",
+          "1/3 de la position fermée à -15 % ; 2e tiers fermé à -20 % avec stop ramené au prix d'entrée (trade gratuit) ; solde final clôturé à -30 % ou sur retournement haussier",
+          "Moitié de la position fermée à -10 % ; l'autre moitié tenue jusqu'à -40 % ou signal de retournement confirmé",
+          "Sortie totale à -20 % obligatoire, puis réouverture d'une nouvelle position si le setup se confirme à nouveau"
+        ],
+        correct: 1,
+        explanation: "Les 3 paliers systématiques : 1er tiers fermé à -15 % (réduction d'exposition), 2e tiers fermé à -20 % avec stop ramené au prix d'entrée exactement (le trade devient gratuit — risque zéro sur le solde), solde final clôturé à -30 % ou sur structure de retournement haussier avec trailing stop de 10 %. Après la 2e sortie, le risque résiduel est nul : le pire scénario est un profit nul, jamais une perte."
+      },
+      {
+        q: "Pourquoi la stratégie repose-t-elle sur la « confirmation » plutôt que sur l'« anticipation », et quelle est la conséquence directe de ce principe sur l'exécution ?",
+        opts: [
+          "L'anticipation génère de meilleurs prix d'entrée — la confirmation est réservée aux traders débutants qui manquent de confiance dans leur analyse",
+          "La confirmation permet d'entrer exactement au plus bas du mouvement baissier pour maximiser le gain potentiel",
+          "Anticiper est recommandé uniquement sur le Scénario B (Double Top) car le pattern est plus prévisible que le rejet VWAP",
+          "La stratégie ne repose pas sur la prédiction mais sur la répétabilité — aucune des deux entrées ne se prend avant que le signal soit fermé et confirmé, ce qui élimine l'émotion et préserve la viabilité à long terme"
+        ],
+        correct: 3,
+        explanation: "La règle absolue : jamais d'anticipation, toujours attendre la confirmation — bougie de rejet fermée sur le Scénario A, double top avec volume décroissant confirmé sur le Scénario B. Cette discipline élimine les faux signaux et l'impulsivité émotionnelle. La stratégie ne cherche pas le meilleur prix — elle cherche le signal le plus fiable. C'est ce qui la rend viable et reproductible sur le long terme."
+      }
+    ];
+
+    let current = 0, score = 0, userAnswers = [];
+    const letters = ['A','B','C','D'];
+
+    function renderQuestion() {
+      const q = questions[current];
+      document.getElementById('progressBar').style.width = ((current+1)/questions.length*100)+'%';
+      document.getElementById('qCounter').textContent = `Question ${current+1} sur ${questions.length}`;
+      document.getElementById('scoreLive').textContent = `${score} / ${questions.length}`;
+      document.getElementById('questionNum').textContent = `Question ${current+1}`;
+      document.getElementById('questionText').textContent = q.q;
+
+      const wrap = document.getElementById('optionsWrap');
+      wrap.innerHTML = '';
+      q.opts.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+        btn.onclick = () => selectAnswer(i, btn);
+        wrap.appendChild(btn);
+      });
+
+      document.getElementById('feedback').className = 'feedback';
+      document.getElementById('feedback').innerHTML = '';
+      document.getElementById('btnNext').style.display = 'none';
+    }
+
+    function selectAnswer(idx, btn) {
+      const q = questions[current];
+      const btns = document.querySelectorAll('.option-btn');
+      btns.forEach(b => b.disabled = true);
+      userAnswers.push(idx);
+
+      const fb = document.getElementById('feedback');
+      if (idx === q.correct) {
+        score++;
+        btn.classList.add('correct');
+        fb.className = 'feedback correct show';
+        fb.innerHTML = `<span>✓</span><span>${q.explanation}</span>`;
+      } else {
+        btn.classList.add('wrong');
+        btns[q.correct].classList.add('reveal');
+        fb.className = 'feedback wrong show';
+        fb.innerHTML = `<span>✗</span><span>Incorrect. ${q.explanation}</span>`;
+      }
+
+      document.getElementById('scoreLive').textContent = `${score} / ${questions.length}`;
+      const nextBtn = document.getElementById('btnNext');
+      nextBtn.style.display = 'block';
+      nextBtn.textContent = current < questions.length - 1 ? 'Suivant →' : 'Voir mes résultats →';
+    }
+
+    document.getElementById('btnNext').onclick = () => {
+      current++;
+      if (current < questions.length) renderQuestion();
+      else showResults();
+    };
+
+    function showResults() {
+      document.getElementById('quizWrap').style.display = 'none';
+      document.getElementById('resultsWrap').style.display = 'block';
+
+      const pct = Math.round(score / questions.length * 100);
+      const circle = document.getElementById('scoreCircle');
+      circle.textContent = `${score} / ${questions.length}`;
+
+      if (pct >= 80) {
+        circle.style.cssText = 'background:#E1F5EE;color:#085041;border:1px solid #9FE1CB;width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"EB Garamond",serif;font-size:26px;flex-shrink:0';
+        document.getElementById('scoreMsg').textContent = 'Excellent travail !';
+        document.getElementById('scoreDetail').textContent = 'Vous êtes prêt à exécuter cette stratégie avec discipline. Passez au cours suivant.';
+      } else if (pct >= 60) {
+        circle.style.cssText = 'background:#FAEEDA;color:#633806;border:1px solid #FAC775;width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"EB Garamond",serif;font-size:26px;flex-shrink:0';
+        document.getElementById('scoreMsg').textContent = 'Bon résultat !';
+        document.getElementById('scoreDetail').textContent = 'Revoyez les triggers d\'entrée et les paliers de sortie avant de continuer.';
+      } else {
+        circle.style.cssText = 'background:#FAECE7;color:#4A1B0C;border:1px solid #F5C4B3;width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:"EB Garamond",serif;font-size:26px;flex-shrink:0';
+        document.getElementById('scoreMsg').textContent = 'À retravailler';
+        document.getElementById('scoreDetail').textContent = 'Relisez attentivement le cours avant d\'appliquer cette stratégie.';
+      }
+
+      const list = document.getElementById('reviewList');
+      list.innerHTML = '';
+      questions.forEach((q, i) => {
+        const ok = userAnswers[i] === q.correct;
+        const div = document.createElement('div');
+        div.className = 'review-item';
+        div.innerHTML = `
+          <div class="review-q">
+            <span class="tag ${ok ? 'tag-correct' : 'tag-wrong'}">${ok ? '✓' : '✗'}</span>
+            <span>${q.q}</span>
+          </div>
+          <div class="review-answer">
+            <span>→</span>
+            <span>Bonne réponse : <strong>${q.opts[q.correct]}</strong></span>
+          </div>`;
+        list.appendChild(div);
+      });
+    }
+
+    function restartQuiz() {
+      current = 0; score = 0; userAnswers = [];
+      document.getElementById('quizWrap').style.display = 'block';
+      document.getElementById('resultsWrap').style.display = 'none';
+      renderQuestion();
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>
